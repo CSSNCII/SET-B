@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Computer Systems Servicing Practice Exam (Interactive Cards + Sound)</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; background: #f3f4f6; color: #1f2937; padding: 20px; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; transition: background-color 0.4s ease; }
+        .quiz-container { width: 100%; max-width: 600px; background: white; padding: 35px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; box-sizing: border-box; transition: background-color 0.2s ease, transform 0.2s ease; }
+        h1 { color: #1e40af; margin-top: 0; margin-bottom: 5px; font-size: 1.6rem; }
+        .progress-bar-container { background: #e5e7eb; height: 6px; border-radius: 3px; margin: 25px 0; overflow: hidden; }
+        .progress-bar { background: #1e40af; height: 100%; width: 0%; transition: width 0.3s ease; }
+        .progress-text { font-size: 0.9rem; color: #6b7280; font-weight: 500; }
+        .q-card { display: none; margin-top: 20px; text-align: left; }
+        .q-card.active { display: block; }
+        .q-text { font-weight: 600; font-size: 1.2rem; margin-bottom: 20px; color: #111827; }
+        .opt { background: #f9fafb; border: 1px solid #e5e7eb; padding: 16px; margin-bottom: 12px; border-radius: 10px; cursor: pointer; transition: all 0.2s ease; font-size: 1rem; }
+        .opt:hover { background: #f3f4f6; border-color: #d1d5db; }
+        .correct { background: #d1fae5 !important; border-color: #34d399 !important; color: #065f46; font-weight: 600; }
+        .wrong { background: #fee2e2 !important; border-color: #f87171 !important; color: #991b1b; }
+        .status { font-weight: bold; margin-top: 15px; font-size: 1rem; display: none; text-align: center; }
+        .nav-zone { margin-top: 25px; display: flex; justify-content: space-between; height: 45px; }
+        .btn-nav { background: #4b5563; color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; display: none; text-decoration: none; }
+        .btn-nav:hover { background: #374151; }
+        #next-btn { background: #1e40af; display: none; margin-left: auto; }
+        #next-btn:hover { background: #1d4ed8; }
+        .results-view { display: none; margin-top: 10px; }
+        .score-banner { font-size: 1.5rem; font-weight: bold; color: #111827; margin-bottom: 25px; }
+        .btn-reset { background: #1e40af; color: white; border: none; padding: 14px 28px; font-size: 1.1rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
+        .btn-reset:hover { background: #1d4ed8; }
+        .flash-correct { background-color: #ecfdf5 !important; }
+        .flash-wrong { background-color: #fef2f2 !important; }
+    </style>
+</head>
+<body>
+<div id="main-container" class="quiz-container">
+    <div id="quiz-main-view">
+        <h1>Computer Systems Servicing Practice Exam (SET B)</h1>
+        <div class="progress-bar-container">
+            <div id="progress-indicator" class="progress-bar"></div>
+        </div>
+        <div id="progress-label" class="progress-text">Question 1 of 30</div>
+
+        <div id="quiz-load-zone"></div>
+
+        <div class="nav-zone">
+            <button id="prev-btn" class="btn-nav" onclick="goToPrevQuestion()">← Back</button>
+            <button id="next-btn" class="btn-nav" onclick="goToNextQuestion()">Next Question →</button>
+        </div>
+    </div>
+
+    <div id="results-zone" class="results-view">
+        <h1>Exam Evaluation</h1>
+        <div id="score-display" class="score-banner"></div>
+        <button class="btn-reset" onclick="initQuiz()">Retake Quiz</button>
+    </div>
+</div>
+
+<script>
+// Fixed dataset extracted strictly from questions 31 to 60 of the user document
+const staticQuizPool = [
+  {q: "A compound used to prevent overheating of CPU.", a: "Thermal paste", d: ["Silicon glue", "Liquid metal spray", "Coolant gel wrap"]},
+  {q: "What is the maximum cable length for USB 2.0?", a: "5 meters", d: ["3 meters", "10 meters", "2 meters"]},
+  {q: "What software program stores into a Read Only Memory (ROM)?", a: "Firmware", d: ["Operating System", "Application Suite", "Kernel updates"]},
+  {q: "Disc image also know as", a: "ISO image", d: ["ZIP folder", "VHD system", "RAR archive"]},
+  {q: "What is the minimum hardware requirements of the computer RAM, for Windows 10?", a: "1 gigabyte (GB) for 32-bit or 2 GB for 64-bit", d: ["2 GB for 32-bit or 4 GB for 64-bit", "512 MB for 32-bit or 1 GB for 64-bit", "4 GB uniform requirement"]},
+  {q: "An extension of Microsoft management console used to manage hardware devices including device drivers.", a: "Device Manager", d: ["Task Manager", "Disk Management", "System Configuration Tool"]},
+  {q: "What is the volt rating of the YELLOW wire in a power supply?", a: "+12V", d: ["+5V", "+3.3V", "-5V"]},
+  {q: "A Yost cable, CISCO cable and a console cable also known as", a: "Roll-over", d: ["Cross-over", "Straight-thru", "Loopback"]},
+  {q: "In Server 2008, Local Area Network (LAN) connection icon in a yellow color indicator signifies", a: "no connectivity", d: ["Limited connection established", "Hardware failure", "Driver uninstalled"]},
+  {q: "Light Emitting Diode (LED) in Network Interface Card (NIC) has __ lights", a: "2", d: ["1", "3", "4"]},
+  {q: "Port __ is an application of network address translation (NAT) that redirects a communication request from one address and port number combination to another.", a: "Forwarding", d: ["Triggering", "Filtering", "Mapping"]},
+  {q: "What is the alternative for wired connection that uses radio frequencies to send signals between devices and a router?", a: "Wireless Fidelity", d: ["Infrared Line", "Bluetooth Mesh", "Fiber Optics Line"]},
+  {q: "__ is a computer network made up of an interconnection of local area network (LANs) within a limited geographical area, e.g. corporate buildings.", a: "Campus Area Network", d: ["Wide Area Network", "Metropolitan Area Network", "Personal Area Network"]},
+  {q: "What term applies to the interconnection of LAN in a city into 5 to 50 kilometers?", a: "Metropolitan Area Network", d: ["Campus Area Network", "Wide Area Network", "Global Storage Network"]},
+  {q: "Who is assign to monitor the network security, operation and network users?", a: "Network Administrator", d: ["Systems Analyst", "Database Architect", "IT Support Technician"]},
+  {q: "__ is used to store the user documents with a large amount of memory and storage space.", a: "File server", d: ["Application server", "Database host", "Proxy engine"]},
+  {q: "What IP address used by the virtual machine to communicate over the physical network?", a: "Provider address", d: ["Loopback domain", "NAT Gateway", "Host Interface VIP"]},
+  {q: "What type of version that verifies network users through a server and requires a more complicated setup, but provides additional security?", a: "WPA2-Enterprise", d: ["WPA2-Personal", "WEP Key Shared", "WPS Instant Setup"]},
+  {q: "__ is a way to identify a specific process to which an Internet or other network message forwarded when it arrives at a server.", a: "Port number", d: ["IP Address", "MAC Address", "Subnet Mask"]},
+  {q: "An automated software program that executes certain commands when it receives a specific input is __", a: "Bot", d: ["Kernel Script", "Driver Patch", "Firmware Agent"]},
+  {q: "__ enables administrators to configure storage thresholds on particular sets of data stored on server NTFS volumes", a: "File System Quota", d: ["Storage Spaces allocation", "Distributed partition pool", "Dynamic shadow reserve"]},
+  {q: "What feature in Windows Server provides the ability to migrate workloads between a source and target cluster?", a: "Failover", d: ["Hyper-V replication", "Load balancing bridge", "Cluster synchronizer"]},
+  {q: "What log files that record performance statistics based on the various performance objects and instances available in Performance Monitor?", a: "Counter Logs", d: ["Trace Repositories", "System Event Records", "Registry journals"]},
+  {q: "The recovery console command that examines the volume for errors and repairs it.", a: "Chkdsk", d: ["Fixboot", "Sfc /scannow", "Format"]},
+  {q: "The computer system is functional if it is in __.", a: "Normal booting", d: ["Safe mode mode", "Debugging status", "Diagnostic console state"]},
+  {q: "What windows update that downloads and installs latest version?", a: "Fully automatic", d: ["Manual configuration", "Semi-scheduled patch", "Prompt-on-demand"]},
+  {q: "What is the physically damaged cluster of storage on the hard drive?", a: "Bad sector", d: ["Corrupted registry key", "Dead partition table", "Fragmented node block"]},
+  {q: "It occurs when two or more devices connected with the same IP address in a computer network.", a: "IP address conflict", d: ["Subnet routing trap", "Gateway gateway failure", "MAC spoof block"]},
+  {q: "What storage device should replace if frequent error messages appear while moving files and booting up operating system?", a: "Hard disk", d: ["RAM modules", "Motherboard chipset", "Power unit component"]},
+  {q: "What recovery consoles commands that writes a new master boot record on the hard disk drive?", a: "fixmbr", d: ["fixboot", "bootcfg", "chkdsk /f"]}
+];
+
+let activeQuestions = [];
+let currentQuestionIndex = 0;
+let userAnswers = {};
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if (type === 'correct') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+    } else if (type === 'complete') {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, index) => {
+            const individualOsc = audioCtx.createOscillator();
+            const individualGain = audioCtx.createGain();
+            individualOsc.type = 'sine';
+            individualOsc.frequency.setValueAtTime(freq, audioCtx.currentTime + (index * 0.08));
+            individualGain.gain.setValueAtTime(0.2, audioCtx.currentTime + (index * 0.08));
+            individualGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (index * 0.08) + 0.2);
+            individualOsc.connect(individualGain);
+            individualGain.connect(audioCtx.destination);
+            individualOsc.start(audioCtx.currentTime + (index * 0.08));
+            individualOsc.stop(audioCtx.currentTime + (index * 0.08) + 0.2);
+        });
+    }
+}
+
+function initQuiz() {
+    const zone = document.getElementById('quiz-load-zone');
+    const mainView = document.getElementById('quiz-main-view');
+    const resultsZone = document.getElementById('results-zone');
+    
+    zone.innerHTML = "";
+    currentQuestionIndex = 0;
+    userAnswers = {};
+    
+    mainView.style.display = "block";
+    resultsZone.style.display = "none";
+
+    activeQuestions = [...staticQuizPool];
+    activeQuestions.sort(() => Math.random() - 0.5);
+
+    activeQuestions.forEach((item, idx) => {
+        let options = [...item.d, item.a];
+        options.sort(() => Math.random() - 0.5);
+
+        let qCard = document.createElement('div');
+        qCard.className = `q-card ${idx === 0 ? 'active' : ''}`;
+        qCard.setAttribute('id', `q-card-${idx}`);
+        
+        let qText = document.createElement('div');
+        qText.className = 'q-text';
+        qText.textContent = item.q;
+        qCard.appendChild(qText);
+
+        options.forEach(opt => {
+            let optDiv = document.createElement('div');
+            optDiv.className = 'opt';
+            optDiv.textContent = opt;
+            optDiv.onclick = function() { checkAnswer(this, opt === item.a, idx); };
+            qCard.appendChild(optDiv);
+        });
+
+        let statusDiv = document.createElement('div');
+        statusDiv.className = 'status';
+        qCard.appendChild(statusDiv);
+
+        zone.appendChild(qCard);
+    });
+
+    updateNavigationLayout();
+}
+
+function updateNavigationLayout() {
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const mainContainer = document.getElementById('main-container');
+    
+    mainContainer.classList.remove('flash-correct', 'flash-wrong');
+    prevBtn.style.display = currentQuestionIndex > 0 ? "inline-block" : "none";
+
+    if (userAnswers[currentQuestionIndex] !== undefined) {
+        nextBtn.style.display = "inline-block";
+        nextBtn.textContent = currentQuestionIndex === activeQuestions.length - 1 ? "Finish Exam" : "Next Question →";
+    } else {
+        nextBtn.style.display = "none";
+    }
+
+    const progressIndicator = document.getElementById('progress-indicator');
+    const progressLabel = document.getElementById('progress-label');
+    const percent = (currentQuestionIndex / activeQuestions.length) * 100;
+    
+    progressIndicator.style.width = `${percent}%`;
+    progressLabel.textContent = `Question ${currentQuestionIndex + 1} of ${activeQuestions.length}`;
+}
+
+function checkAnswer(selectedElement, isCorrect, cardIdx) {
+    const parentCard = selectedElement.parentElement;
+    if (userAnswers[cardIdx] !== undefined) return;
+    
+    const allOptions = parentCard.querySelectorAll('.opt');
+    const statusText = parentCard.querySelector('.status');
+    const nextBtn = document.getElementById('next-btn');
+    const mainContainer = document.getElementById('main-container');
+    
+    userAnswers[cardIdx] = { selected: selectedElement.textContent, isCorrect: isCorrect };
+
+    if (isCorrect) {
+        selectedElement.classList.add('correct');
+        statusText.textContent = "✓ Correct Answer";
+        statusText.style.color = "#059669";
+        mainContainer.classList.add('flash-correct');
+        playSound('correct');
+    } else {
+        selectedElement.classList.add('wrong');
+        statusText.textContent = "✗ Incorrect";
+        statusText.style.color = "#dc2626";
+        mainContainer.classList.add('flash-wrong');
+        playSound('wrong');
+        
+        allOptions.forEach(opt => {
+            if (opt.textContent === activeQuestions[cardIdx].a) {
+                opt.classList.add('correct');
+            }
+        });
+    }
+    statusText.style.display = "block";
+    
+    nextBtn.textContent = currentQuestionIndex === activeQuestions.length - 1 ? "Finish Exam" : "Next Question →";
+    nextBtn.style.display = "inline-block";
+}
+
+function goToNextQuestion() {
+    const currentCard = document.getElementById(`q-card-${currentQuestionIndex}`);
+    currentCard.classList.remove('active');
+    
+    currentQuestionIndex++;
+    
+    if (currentQuestionIndex < activeQuestions.length) {
+        const nextCard = document.getElementById(`q-card-${currentQuestionIndex}`);
+        nextCard.classList.add('active');
+        updateNavigationLayout();
+    } else {
+        showFinalMetrics();
+    }
+}
+
+function goToPrevQuestion() {
+    if (currentQuestionIndex === 0) return;
+    
+    const currentCard = document.getElementById(`q-card-${currentQuestionIndex}`);
+    currentCard.classList.remove('active');
+    
+    currentQuestionIndex--;
+    
+    const prevCard = document.getElementById(`q-card-${currentQuestionIndex}`);
+    prevCard.classList.add('active');
+    
+    updateNavigationLayout();
+    
+    const mainContainer = document.getElementById('main-container');
+    if (userAnswers[currentQuestionIndex].isCorrect) {
+        mainContainer.classList.add('flash-correct');
+    } else {
+        mainContainer.classList.add('flash-wrong');
+    }
+}
+
+function showFinalMetrics() {
+    document.getElementById('quiz-main-view').style.display = "none";
+    const resultsZone = document.getElementById('results-zone');
+    const scoreDisplay = document.getElementById('score-display');
+    
+    let correctCount = Object.values(userAnswers).filter(ans => ans.isCorrect).length;
+    const total = activeQuestions.length;
+    
+    scoreDisplay.textContent = `Your Score: ${correctCount} / ${total} (${Math.round((correctCount / total) * 100)}%)`;
+    resultsZone.style.display = "block";
+    playSound('complete');
+}
+
+window.onload = initQuiz;
+</script>
+</body>
+</html>
